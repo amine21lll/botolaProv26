@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("USER") // USER or ADMIN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tickets   Ticket[]
+}
+
+model Team {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  shortName    String?
+  logo         String?
+  description  String?
+  founded      Int?
+  primaryColor   String   @default("#007A33")
+  secondaryColor String   @default("#FFFFFF")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  homeMatches  Match[]  @relation("HomeTeam")
+  awayMatches  Match[]  @relation("AwayTeam")
+}
+
+model Stadium {
+  id          String   @id @default(cuid())
+  name        String
+  city        String
+  capacity    Int
+  image       String?
+  address     String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  matches     Match[]
+}
+
+model Match {
+  id         String   @id @default(cuid())
+  date       DateTime
+  homeTeamId String
+  awayTeamId String
+  stadiumId  String
+  status     String   @default("SCHEDULED") // SCHEDULED, LIVE, FINISHED
+  homeScore  Int?
+  awayScore  Int?
+  price      Float    @default(50.0) // Default ticket price
+  journee    Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  homeTeam Team     @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam Team     @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  stadium  Stadium  @relation(fields: [stadiumId], references: [id])
+  tickets  Ticket[]
+
+  @@index([homeTeamId])
+  @@index([awayTeamId])
+  @@index([stadiumId])
+}
+
+model Ticket {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String
+  price     Float
+  status    String   @default("VALID") // VALID, USED, CANCELLED
+  qrCode    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id])
+  match Match @relation(fields: [matchId], references: [id])
+
+  @@index([userId])
+  @@index([matchId])
+}
